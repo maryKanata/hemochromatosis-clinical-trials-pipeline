@@ -104,6 +104,7 @@ without downloading or transforming the source data.
 
 | Endpoint | What it provides |
 | --- | --- |
+| `GET /` | API landing response with links to the documentation and available endpoints. |
 | `GET /studies` | A paginated list of studies; optionally filter by status and exact condition name. Each result includes titles, status, study type, phases, conditions, interventions, dates, enrollment, and lead sponsor. |
 | `GET /studies/{nct_id}` | One complete standardized study record, identified by its ClinicalTrials.gov NCT ID. |
 | `GET /interventions` | Intervention type and name linked to each study; optionally filter by study ID. |

@@ -12,6 +12,14 @@ app = FastAPI(
     version="1.0.0",
 )
 
+API_ENDPOINTS = {
+    "docs": "/docs",
+    "health": "/health",
+    "studies": "/studies",
+    "interventions": "/interventions",
+    "metrics": "/metrics",
+}
+
 
 def _product_path(name: str) -> Path:
     path = DATA_DIR / "products" / name
@@ -33,6 +41,15 @@ def _query(sql: str, parameters: list[Any]) -> list[dict[str, Any]]:
         raise HTTPException(status_code=500, detail="Unable to query curated data") from exc
     finally:
         connection.close()
+
+
+@app.get("/")
+def root() -> dict[str, Any]:
+    return {
+        "message": "Hemochromatosis Clinical Trials API",
+        "description": "Explore curated ClinicalTrials.gov study data.",
+        "endpoints": API_ENDPOINTS,
+    }
 
 
 @app.get("/health")

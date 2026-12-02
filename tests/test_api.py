@@ -7,6 +7,19 @@ from clinical_trials_pipeline import api
 from clinical_trials_pipeline.transform import STUDY_SCHEMA, standardize_study
 
 
+def test_root_describes_api_and_links_to_endpoints():
+    response = api.root()
+
+    assert response["message"] == "Hemochromatosis Clinical Trials API"
+    assert response["endpoints"] == {
+        "docs": "/docs",
+        "health": "/health",
+        "studies": "/studies",
+        "interventions": "/interventions",
+        "metrics": "/metrics",
+    }
+
+
 def test_api_serves_curated_studies_interventions_and_metrics(tmp_path, monkeypatch):
     monkeypatch.setattr(api, "DATA_DIR", tmp_path)
     products_dir = tmp_path / "products"
