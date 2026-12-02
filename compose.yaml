@@ -1,0 +1,33 @@
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    command: standalone
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/project/data/airflow.db
+      CLINICAL_TRIALS_DATA_DIR: /opt/project/data
+      PYTHONPATH: /opt/project/src
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./src:/opt/project/src:ro
+      - ./data:/opt/project/data
+      - ./logs:/opt/airflow/logs
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      CLINICAL_TRIALS_DATA_DIR: /opt/project/data
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/opt/project/data:ro
+    restart: unless-stopped
