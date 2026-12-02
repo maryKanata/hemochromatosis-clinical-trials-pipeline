@@ -5,13 +5,27 @@ ClinicalTrials.gov API. Airflow orchestrates ingestion, standardization,
 validation, and curation. FastAPI exposes the curated Parquet data as a
 read-only API, with an optional Vercel deployment and no separate frontend.
 
+## Value proposition
+
+This project turns public clinical-trial registry records into consistent,
+quality-checked data products that are straightforward to explore and reuse.
+It demonstrates an end-to-end data engineering workflow, from paginated source
+ingestion and data-quality gates to analytical models and an API, using free,
+lightweight tools that can run locally.
+
+The result is useful both as an interview project and as a small example of how
+researchers or analysts could browse registered hemochromatosis studies without
+handling the source API's nested response format themselves. It reports what is
+registered in the source; it does not assess treatment effectiveness or provide
+medical guidance.
+
 ## Architecture
 
 ```text
 ClinicalTrials.gov API v2
           |
           v
-   Airflow DAG (daily, one run at a time)
+   Airflow DAG (daily at 06:00 UTC, one active run)
           |
           +--> extract --> data/raw/<run_id>/
           |
@@ -42,8 +56,7 @@ and DuckDB powers the API queries without a separate database server.
 - API endpoints read the latest successfully published products; they do not
   trigger a pipeline run. `/studies` and `/interventions` use `limit` and
   `offset` for pagination.
--   Airflow runs in standalone mode with SQLite and the SequentialExecutor for a
-  simple local setup.
+- Airflow runs in standalone mode with SQLite and the SequentialExecutor.
 - The API container mounts curated data read-only. The pipeline publishes
   products on the shared local `data/` volume.
 
@@ -52,8 +65,9 @@ and DuckDB powers the API queries without a separate database server.
 - Docker Desktop with Docker Compose
 - Python 3.11+ and pip (only needed to run tests locally)
 
-All runtime components are free and can run on a laptop. Airflow uses
-single-node `standalone` mode with SQLite and the SequentialExecutor.
+The application stack uses free and open-source components and can run on a
+laptop. Airflow uses single-node `standalone` mode with SQLite and the
+SequentialExecutor.
 
 ## Run locally
 
@@ -83,13 +97,24 @@ returns HTTP 503 with an explanatory message. Output files are written under
 Stop the services with `Ctrl+C`, or run `docker compose down`. The `data/`
 directory is retained between runs.
 
-## API
+## Consumption: what you can explore
 
-- `GET /health` — process health
-- `GET /studies?status=RECRUITING&condition=hemochromatosis&limit=100&offset=0`
-- `GET /studies/{nct_id}` — one study by its ClinicalTrials.gov identifier
-- `GET /interventions?study_id=NCT01234567` — curated intervention rows
-- `GET /metrics` — study totals, status counts, and phase counts
+The API is the consumption layer: it serves JSON from two curated Parquet
+products, so consumers can inspect individual records or get a compact overview
+without downloading or transforming the source data.
+
+| Endpoint | What it provides |
+| --- | --- |
+| `GET /studies` | A paginated list of studies; optionally filter by status and exact condition name. Each result includes titles, status, study type, phases, conditions, interventions, dates, enrollment, and lead sponsor. |
+| `GET /studies/{nct_id}` | One complete standardized study record, identified by its ClinicalTrials.gov NCT ID. |
+| `GET /interventions` | Intervention type and name linked to each study; optionally filter by study ID. |
+| `GET /metrics` | Total study count plus counts grouped by overall status and phase. |
+| `GET /health` | A simple check that the API process is responding. |
+
+For example, `/studies?status=RECRUITING&condition=hemochromatosis&limit=5`
+returns a JSON object with an `items` array and pagination metadata. `/metrics`
+returns aggregate counts that can be used for a quick snapshot of the curated
+dataset. Interactive endpoint documentation is available at `/docs`.
 
 Condition filtering is a case-insensitive exact match against the standardized
 condition names. Status filtering is case-insensitive.
@@ -98,8 +123,9 @@ condition names. Status filtering is case-insensitive.
 
 The FastAPI application can be deployed as a Python Function without adding a
 frontend. The curated Parquet products in `data/products/` are included in the
-deployment bundle; raw source snapshots and intermediate pipeline data remain
-untracked. The deployed API reads this snapshot and does not run Airflow.
+deployment bundle. Raw source snapshots and intermediate pipeline data are
+gitignored and are not part of the repository-based deployment. The deployed
+API reads this snapshot and does not run Airflow.
 
 1. Push this repository to your GitHub account.
 2. In Vercel, import the repository and deploy with the project root as the
@@ -108,9 +134,14 @@ untracked. The deployed API reads this snapshot and does not run Airflow.
    kept aligned with `requirements-api.txt` for local installs.
 3. Check `/health`, `/metrics`, and `/docs` on the deployment URL.
 
-The bundled products are a snapshot. To refresh the hosted API data, update the
-curated Parquet products and redeploy. The local Airflow pipeline remains
-separate from Vercel.
+The current production API is available at
+<https://hemochromatosis-clinical-trials-pip.vercel.app>. Its interactive
+documentation is at <https://hemochromatosis-clinical-trials-pip.vercel.app/docs>.
+
+The bundled products are a snapshot. A push to the connected GitHub repository
+triggers a deployment, but it does not run the Airflow pipeline. To refresh the
+hosted API data, run the local pipeline, commit the updated curated Parquet
+products, and push them. Airflow remains separate from Vercel.
 
 ## Pipeline and data quality
 
@@ -122,13 +153,16 @@ separate from Vercel.
    date formats, and non-negative numeric enrollment. A failed check fails the
    Airflow task and includes its errors in the task log.
 4. **Modeling and curation:** creates `studies.parquet` and
-   `interventions.parquet` under `data/products/`. Product writes are atomic so
-   API readers do not observe a partially written file.
-5. **Consumption:** FastAPI queries those Parquet products with DuckDB.
+   `interventions.parquet` under `data/products/`. Each product file is written
+   atomically so API readers do not observe a partially written Parquet file.
+5. **Consumption:** FastAPI queries those Parquet products with DuckDB and
+   returns study records, intervention rows, and summary counts as JSON.
 
-The default extraction limit is 1,000 studies. Set
-`CLINICAL_TRIALS_MAX_STUDIES` on the Airflow service to adjust it. A manifest
-records whether a result was truncated.
+The DAG runs daily at 06:00 UTC, with catchup disabled and at most one active
+run. It can also be triggered manually from the Airflow UI or CLI. Failed tasks
+are retried once after five minutes. The default extraction limit is 1,000
+studies. Set `CLINICAL_TRIALS_MAX_STUDIES` on the Airflow service to adjust it.
+A manifest records whether a result was truncated.
 
 ## Run tests locally
 
