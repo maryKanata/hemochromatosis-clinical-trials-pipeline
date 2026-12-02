@@ -46,17 +46,14 @@ and DuckDB powers the API queries without a separate database server.
   simple local setup.
 - The API container mounts curated data read-only. The pipeline publishes
   products on the shared local `data/` volume.
-- Airflow runs in standalone mode with SQLite and the SequentialExecutor for a
-  simple local setup.
 
 ## Requirements
 
 - Docker Desktop with Docker Compose
 - Python 3.11+ and pip (only needed to run tests locally)
 
-All runtime components are free and can run on a laptop. Airflow uses its
-single-node `standalone` mode with SQLite and the SequentialExecutor. This is
-for a small interview project, not a production deployment.
+All runtime components are free and can run on a laptop. Airflow uses
+single-node `standalone` mode with SQLite and the SequentialExecutor.
 
 ## Run locally
 
