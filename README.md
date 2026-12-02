@@ -103,7 +103,9 @@ untracked. The deployed API reads this snapshot and does not run Airflow.
 
 1. Push this repository to your GitHub account.
 2. In Vercel, import the repository and deploy with the project root as the
-   root directory. Vercel detects `requirements.txt` and the root `app.py`.
+   root directory. Vercel uses `pyproject.toml` for the Python dependencies
+   and the root `app.py` as the FastAPI entrypoint. The API dependency pins are
+   kept aligned with `requirements-api.txt` for local installs.
 3. Check `/health`, `/metrics`, and `/docs` on the deployment URL.
 
 The bundled products are a snapshot. To refresh the hosted API data, update the

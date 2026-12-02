@@ -1,3 +1,12 @@
+[project]
+name = "hemochromatosis-clinical-trials-pipeline"
+version = "0.1.0"
+dependencies = [
+    "duckdb==1.2.2",
+    "fastapi==0.115.11",
+    "uvicorn[standard]==0.34.0",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]

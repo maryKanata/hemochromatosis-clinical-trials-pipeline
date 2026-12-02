@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import tomllib
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -18,3 +19,12 @@ def test_vercel_function_includes_curated_products():
 def test_vercel_dependencies_and_entrypoint_exist():
     assert (PROJECT_ROOT / "requirements.txt").is_file()
     assert (PROJECT_ROOT / "app.py").is_file()
+
+    project = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text())
+    api_requirements = [
+        line.strip()
+        for line in (PROJECT_ROOT / "requirements-api.txt").read_text().splitlines()
+        if line.strip()
+    ]
+
+    assert project["project"]["dependencies"] == api_requirements
