@@ -7,17 +7,16 @@ read-only API, with an optional Vercel deployment and no separate frontend.
 
 ## Value proposition
 
-This project turns public clinical-trial registry records into consistent,
-quality-checked data products that are straightforward to explore and reuse.
-It demonstrates an end-to-end data engineering workflow, from paginated source
-ingestion and data-quality gates to analytical models and an API, using free,
-lightweight tools that can run locally.
+This project transforms public ClinicalTrials.gov records about
+hemochromatosis into validated, structured data products. Researchers and
+analysts can review study status, design, enrollment, sponsors, and
+interventions through a read-only API, without parsing the registry's nested
+source responses.
 
-The result is useful both as an interview project and as a small example of how
-researchers or analysts could browse registered hemochromatosis studies without
-handling the source API's nested response format themselves. It reports what is
-registered in the source; it does not assess treatment effectiveness or provide
-medical guidance.
+The pipeline illustrates how public registry data can be collected,
+standardized, quality-checked, modeled, and served with a lightweight,
+open-source stack. It describes registered studies and does not assess
+treatment effectiveness or provide medical guidance.
 
 ## Architecture
 
