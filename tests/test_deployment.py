@@ -9,7 +9,7 @@ def test_vercel_function_includes_curated_products():
     vercel_config = json.loads((PROJECT_ROOT / "vercel.json").read_text())
 
     assert vercel_config["functions"]["app.py"]["includeFiles"] == (
-        "data/products/*.parquet"
+        "{data/products/*.parquet,src/clinical_trials_pipeline/**/*.py}"
     )
     assert (PROJECT_ROOT / "data" / "products" / "studies.parquet").is_file()
     assert (PROJECT_ROOT / "data" / "products" / "interventions.parquet").is_file()
